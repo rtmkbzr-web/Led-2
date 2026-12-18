@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>LED Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--g:255,255,255;--bg:#0a0a12;--cd:rgba(255,255,255,.06);--bd:rgba(255,255,255,.1);--tx:#f4f4fa;--mu:#8d8da0;--ac:#7c5cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;
+background:radial-gradient(120% 60% at 50% -10%,rgba(var(--g),.28),transparent 60%),var(--bg);background-attachment:fixed;
+padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(96px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.02em}
+.chip{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#555}.dot.on{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:20px;padding:16px;margin-bottom:12px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:0 0 12px;font-weight:600}
+button{font:inherit;color:var(--tx);background:rgba(255,255,255,.08);border:1px solid var(--bd);border-radius:12px;padding:10px 14px}
+button:active{transform:scale(.97)}
+.pri{background:linear-gradient(135deg,#7c5cff,#c44bff);border:none;font-weight:600;padding:14px 20px;width:100%}
+.dng{color:#ff6b6b}
+#pw{width:116px;height:116px;border-radius:50%;margin:6px auto 18px;display:flex;align-items:center;justify-content:center;font-size:44px;padding:0;
+background:rgba(var(--g),.18);border:2px solid rgba(var(--g),.7);box-shadow:0 0 50px rgba(var(--g),.45)}
+#pw.off{background:rgba(255,255,255,.05);border-color:var(--bd);box-shadow:none;filter:grayscale(1);opacity:.6}
+.sl{display:flex;align-items:center;gap:12px;margin:10px 0}.sl label{width:84px;font-size:14px;color:var(--mu)}.sl b{width:44px;text-align:right;font-size:14px;font-weight:500}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:10px;border-radius:6px;background:rgba(255,255,255,.14);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#hue{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#kel{background:linear-gradient(90deg,#ff9329,#fff,#9cc4ff)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:40px;height:40px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.25)}
+input[type=color]{width:40px;height:40px;border:none;background:none;padding:0}
+input[type=text]{flex:1;min-width:0;font:inherit;color:var(--tx);background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fx{text-align:left;padding:0;overflow:hidden;border-radius:14px;position:relative}
+.fx i{display:block;height:6px}.fx span{display:block;padding:10px 12px;font-size:14px}
+.fx.act{border-color:#fff;box-shadow:0 0 18px rgba(var(--g),.6)}
+.seg{display:flex;background:rgba(255,255,255,.07);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:none;background:none;padding:8px}.seg button.act{background:rgba(255,255,255,.16)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));
+background:rgba(10,10,18,.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--bd)}
+nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mu);gap:2px}
+nav button b{font-size:22px;font-weight:400}nav button.act{color:#fff}
+.tab{display:none}.tab.act{display:block}
+#gate{text-align:center;padding-top:12vh}#gate .big{font-size:72px}
+#log{font-size:12px;color:var(--mu);white-space:pre-wrap;text-align:left;margin-top:16px}
+.mu{color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>💡 LED Studio</h1><div class="chip"><span class="dot" id="dot"></span><span id="st">Не підключено</span></div></header>
+
+<div id="gate">
+  <div class="big">🔌</div>
+  <p class="mu">Увімкніть живлення стрічки, закрийте Lotus Lantern і натисніть кнопку.</p>
+  <button class="pri" id="bc">Підключитись до стрічки</button>
+  <button id="br2" style="display:none;margin-top:10px;width:100%">Перепідключити «останню»</button>
+  <p class="mu" id="warn" style="display:none">Потрібен Chrome (Android, ПК) або Bluefy (iPhone).</p>
+  <div id="log"></div>
+</div>
+
+<main id="app" style="display:none">
+<section class="tab act" id="t1">
+  <button id="pw">⏻</button>
+  <div class="card">
+    <h2>Колір і яскравість</h2>
+    <div class="sl"><label>Яскравість</label><input type="range" id="br" min="0" max="100" value="100"><b id="brv">100%</b></div>
+    <div class="sl"><label>Відтінок</label><input type="range" id="hue" min="0" max="360" value="0"></div>
+    <div class="sl"><label>Біле</label><input type="range" id="kel" min="1800" max="7000" value="4000"><b id="kv">4000K</b></div>
+    <div class="row" id="sws" style="margin-top:12px"><input type="color" id="col" value="#ffffff"></div>
+  </div>
+  <div class="card"><h2>Сцени</h2><div class="row" id="scenes"></div></div>
+  <div class="card"><h2>Мої пресети</h2>
+    <div class="row" style="margin-bottom:10px"><input type="text" id="pn" placeholder="Назва пресету"><button id="ps">Зберегти</button></div>
+    <div class="row" id="pl"></div>
+  </div>
+</section>
+
+<section class="tab" id="t2">
+  <div class="seg"><button id="sg1" class="act">Вбудовані</button><button id="sg2">Програмні</button></div>
+  <div class="card"><div class="sl" style="margin:0"><label>Швидкість</label><input type="range" id="sp" min="1" max="100" value="50"><b id="spv">50</b></div></div>
+  <div class="grid" id="fh"></div>
+  <div class="grid" id="fs" style="display:none"></div>
+</section>
+
+<section class="tab" id="t3">
+  <div class="card">
+    <h2>Реакція на звук</h2>
+    <p class="mu" style="margin-top:0">Стрічка реагує на музику через мікрофон телефона.</p>
+    <div class="seg" id="ms"><button class="act" data-s="pulse">Пульс</button><button data-s="rain">Райдуга</button><button data-s="bass">Колір+бас</button></div>
+    <div class="sl"><label>Чутливість</label><input type="range" id="sens" min="1" max="20" value="8"></div>
+    <button class="pri" id="mb">Увімкнути музичний режим</button>
+  </div>
+</section>
+
+<section class="tab" id="t4">
+  <div class="card"><h2>Таймер сну</h2>
+    <p class="mu" style="margin-top:0">Світло плавно згасне й вимкнеться.</p>
+    <div class="sl"><label>Хвилин</label><input type="range" id="sm" min="1" max="120" value="30"><b id="smv">30</b></div>
+    <button class="pri" id="sb">Запустити таймер сну</button>
+  </div>
+  <div class="card"><h2>Світанок</h2>
+    <p class="mu" style="margin-top:0">Тепле світло плавно розгоряється.</p>
+    <div class="sl"><label>Хвилин</label><input type="range" id="rm" min="1" max="60" value="10"><b id="rmv">10</b></div>
+    <button class="pri" id="rb">Запустити світанок</button>
+  </div>
+  <div class="card" id="tc" style="display:none"><div class="row" style="justify-content:space-between"><span id="tt"></span><button class="dng" id="tx">Скасувати</button></div></div>
+  <button class="dng" id="dc" style="width:100%;margin-top:8px">Відключитись</button>
+</section>
+</main>
+
+<nav id="nav" style="display:none">
+  <button class="act" data-t="t1"><b>🎨</b>Колір</button>
+  <button data-t="t2"><b>✨</b>Ефекти</button>
+  <button data-t="t3"><b>🎵</b>Музика</button>
+  <button data-t="t4"><b>⏰</b>Таймер</button>
+</nav>
+
+<script>
+const $=i=>document.getElementById(i);
+let dev,ch,on=true,br=100,cur=[255,255,255],soft=null,softT=null,mus=null,timerT=null,spd=50,msty='pulse',hwOn=null;
+const log=t=>{$('log').textContent+=t+'\n'};
+const err=e=>{if(e==null)return'невідома помилка';if(typeof e==='string')return e;const t=((e.name||'')+' '+(e.message||'')).trim();if(t)return t;try{return JSON.stringify(e)}catch(x){return String(e)}};
+const U=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb';
+const SV=['fff0','ffe0','ffe5','ae00','fff5','ff00','ffd0'].map(U);
+if(!navigator.bluetooth){$('warn').style.display='block';$('bc').disabled=true}
+
+/* ---------- черга команд ---------- */
+const q=[];let run=false;
+function send(b,k){if(!ch)return;if(k){const x=q.find(e=>e.k===k);if(x){x.b=b;pump();return}}q.push({b,k});pump()}
+async function pump(){if(run)return;run=true;while(q.length){const x=q.shift();try{const d=new Uint8Array(x.b);ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(d):await ch.writeValue(d)}catch(e){log('write: '+err(e))}}run=false}
+
+/* ---------- кольори ---------- */
+const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const unhex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+function hsv(h,s,v){h=((h%1)+1)%1;const i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),t=v*(1-(1-f)*s);const m=[[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i%6];return m.map(x=>x*255)}
+function kelvin(k){const t=k/100;let r,g,b;
+  r=t<=66?255:329.7*Math.pow(t-60,-0.1332);
+  g=t<=66?99.47*Math.log(t)-161.12:288.12*Math.pow(t-60,-0.0755);
+  b=t>=66?255:t<=19?0:138.52*Math.log(t-10)-305.04;
+  return[r,g,b].map(v=>Math.max(0,Math.min(255,v)))}
+const glow=c=>document.documentElement.style.setProperty('--g',c.map(Math.round).join(','));
+const hwColor=c=>send([0x7E,7,5,3,Math.round(c[0]),Math.round(c[1]),Math.round(c[2]),0x10,0xEF],'c');
+const hwBr=v=>send([0x7E,4,1,Math.round(v),1,0xFF,0xFF,0,0xEF],'b');
+
+function setColor(c){stopSoft();cur=c;hwColor(c);glow(c);$('col').value=hex(c);save();if(!on)power(true)}
+function setBr(v){br=+v;$('br').value=br;$('brv').textContent=Math.round(br)+'%';if(!soft)hwBr(br)}
+function power(v){on=v;$('pw').classList.toggle('off',!v);
+  send(v?[0x7E,0,4,0xF0,0,1,0xFF,0,0xEF]:[0x7E,0,4,0,0,0,0xFF,0,0xEF],'p');if(!v)stopSoft(true)}
+function save(){try{localStorage.setItem('last',JSON.stringify({c:cur,b:br}))}catch(e){}}
+
+/* ---------- програмні ефекти ---------- */
+function startSoft(id,fn){
+  stopSoft(true);soft=id;if(!on)power(true);hwBr(100);const t0=Date.now();
+  softT=setInterval(()=>{const t=(Date.now()-t0)/1000;let c=fn(t,spd/50).map(v=>Math.max(0,Math.min(255,v))*br/100);hwColor(c);glow(c)},90);
+  mark()}
+function stopSoft(keep){clearInterval(softT);softT=null;if(mus)stopMusic(true);if(soft&&!keep){soft=null;hwBr(br)}else soft=keep?null:soft;mark()}
+const R=Math.random;
+const SOFT=[
+ ['rain','🌈','Райдуга',(t,s)=>hsv(t*.08*s,1,1)],
+ ['breath','🫁','Дихання',(t,s)=>cur.map(v=>v*(.5+.5*Math.sin(t*2*s)))],
+ ['heart','💓','Серцебиття',(t,s)=>{const p=(t*1.2*s)%1,a=Math.max(Math.exp(-Math.pow((p-.1)*14,2)),.8*Math.exp(-Math.pow((p-.32)*14,2)));return cur.map(v=>v*(.12+.88*a))}],
+ ['fire','🔥','Вогонь',()=>hsv(.02+R()*.06,1,.45+R()*.55)],
+ ['candle','🕯️','Свічка',()=>{const k=.6+R()*.4;return[255*k,130*k,35*k]}],
+ ['police','🚓','Поліція',(t,s)=>Math.floor(t*5*s)%4<2?[255,0,0]:Math.floor(t*5*s)%4==2?[0,0,255]:[0,0,0]],
+ ['strobe','⚡','Стробоскоп',(t,s)=>Math.floor(t*9*s)%2?[255,255,255]:[0,0,0]],
+ ['storm','⛈️','Гроза',()=>R()<.06?[255,255,255]:[8,10,40+R()*20]],
+ ['ocean','🌊','Океан',(t,s)=>hsv(.52+.07*Math.sin(t*.7*s),1,.6+.4*Math.sin(t*1.3*s+1))],
+ ['aurora','🌌','Північне сяйво',(t,s)=>hsv(.33+.25*(.5+.5*Math.sin(t*.3*s)),.85,.55+.45*Math.sin(t*.9*s))],
+ ['sunset','🌅','Захід сонця',(t,s)=>hsv(.95+.15*(.5+.5*Math.sin(t*.15*s)),1,.9)],
+ ['party','🎉','Вечірка',(t,s)=>hsv(Math.floor(t*2.5*s)*.173,1,1)],
+ ['neon','🟣','Неон: рожевий ⇄ блакитний',(t,s)=>{const m=.5+.5*Math.sin(t*s);return[255*(1-m)+0*m,40*(1-m)+240*m,180*(1-m)+255*m]}],
+ ['xmas','🎄','Новорічна ялинка',(t,s)=>[[255,0,0],[0,255,0],[255,170,0],[0,120,255]][Math.floor(t*1.5*s)%4]],
+ ['lava','🌋','Лава',(t,s)=>hsv(.0+.05*(.5+.5*Math.sin(t*.8*s)),1,.5+.5*Math.sin(t*1.7*s)**2)],
+ ['romance','💞','Романтика',(t,s)=>hsv(.92+.06*Math.sin(t*.5*s),.9,.5+.4*Math.sin(t*1.1*s))]
+];
+
+/* ---------- вбудовані ефекти ---------- */
+const C={R:'#f33',G:'#3d5',B:'#36f',Y:'#fd3',C:'#3df',M:'#f3d',W:'#fff'};
+const HW=[[0x87,'Стрибки RGB','RGB'],[0x88,'Стрибки 7 кольорів','RGBYCMW'],[0x89,'Плавний перехід RGB','RGB'],[0x8A,'Плавний перехід 7 кольорів','RGBYCMW'],
+[0x8B,'Червоне дихання','R'],[0x8C,'Зелене дихання','G'],[0x8D,'Синє дихання','B'],[0x8E,'Жовте дихання','Y'],[0x8F,'Бірюзове дихання','C'],[0x90,'Пурпурне дихання','M'],[0x91,'Біле дихання','W'],
+[0x92,'Червоний ⇄ зелений','RG'],[0x93,'Червоний ⇄ синій','RB'],[0x94,'Зелений ⇄ синій','GB'],[0x95,'Миготіння 7 кольорів','RGBYCMW'],
+[0x96,'Миготіння червоним','R'],[0x97,'Миготіння зеленим','G'],[0x98,'Миготіння синім','B'],[0x99,'Миготіння жовтим','Y'],[0x9A,'Миготіння бірюзовим','C'],[0x9B,'Миготіння пурпурним','M'],[0x9C,'Миготіння білим','W']];
+const grad=l=>l.length==1?`linear-gradient(90deg,#000,${C[l]})`:`linear-gradient(90deg,${[...l].map(x=>C[x]).join(',')})`;
+HW.forEach(([m,n,l])=>{const b=document.createElement('button');b.className='fx';b.dataset.k='h'+m;b.innerHTML=`<i style="background:${grad(l)}"></i><span>${n}</span>`;
+  b.onclick=()=>{stopSoft(true);if(!on)power(true);send([0x7E,5,3,m,3,0xFF,0xFF,0,0xEF]);hwOn=m;mark()};$('fh').appendChild(b)});
+SOFT.forEach(([id,e,n,f])=>{const b=document.createElement('button');b.className='fx';b.dataset.k='s'+id;b.innerHTML=`<i style="background:linear-gradient(90deg,rgba(var(--g),.2),rgba(var(--g),1))"></i><span>${e} ${n}</span>`;
+  b.onclick=()=>{hwOn=null;startSoft(id,f)};$('fs').appendChild(b)});
+function mark(){document.querySelectorAll('.fx').forEach(b=>b.classList.toggle('act',b.dataset.k==='s'+soft||b.dataset.k==='h'+hwOn&&!soft))}
+
+/* ---------- музика ---------- */
+async function startMusic(){
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:true});
+    const ac=new(window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();an.fftSize=512;
+    ac.createMediaStreamSource(s).connect(an);const d=new Uint8Array(an.fftSize),f=new Uint8Array(an.frequencyBinCount);let h=0,sm=0;
+    startSoft('music',()=>{an.getByteTimeDomainData(d);let sum=0;for(const x of d){const v=(x-128)/128;sum+=v*v}
+      const lv=Math.min(1,Math.sqrt(sum/d.length)*+$('sens').value);sm=Math.max(lv,sm*.8);
+      if(msty==='bass'){an.getByteFrequencyData(f);let b=0;for(let i=0;i<8;i++)b+=f[i];b=Math.min(1,b/8/255*+$('sens').value/4);return hsv(.0+b*.7,1,Math.max(.08,b))}
+      h=(h+.004+sm*.03)%1;return msty==='rain'?hsv(h,1,Math.max(.1,sm)):cur.map(v=>v*Math.max(.05,sm))});
+    mus={s,ac};$('mb').textContent='Вимкнути музичний режим';
+  }catch(e){log('mic: '+err(e));$('st').textContent='Мікрофон недоступний'}
+}
+function stopMusic(inner){if(!mus)return;mus.s.getTracks().forEach(t=>t.stop());mus.ac.close();mus=null;$('mb').textContent='Увімкнути музичний режим';if(!inner)stopSoft()}
+$('mb').onclick=()=>mus?stopMusic():startMusic();
+$('ms').onclick=e=>{const b=e.target.closest('button');if(!b)return;msty=b.dataset.s;[...$('ms').children].forEach(x=>x.classList.toggle('act',x===b))};
+
+/* ---------- таймери ---------- */
+function runTimer(label,total,step){
+  cancelTimer();let el=0;$('tc').style.display='block';
+  timerT=setInterval(()=>{el+=5;const k=Math.min(1,el/total);step(k);$('tt').textContent=label+': залишилось '+Math.ceil((total-el)/60)+' хв';if(k>=1)cancelTimer(true)},5000)}
+function cancelTimer(done){clearInterval(timerT);timerT=null;$('tc').style.display='none'}
+$('sb').onclick=()=>{const b0=br;runTimer('Сон',$('sm').value*60,k=>{setBr(b0*(1-k));if(k>=1){power(false);setBr(b0)}})};
+$('rb').onclick=()=>{stopSoft();const c=kelvin(2200);cur=c;hwColor(c);glow(c);power(true);const b0=br;setBr(0);
+  runTimer('Світанок',$('rm').value*60,k=>{const t=kelvin(2200+k*2300);cur=t;hwColor(t);glow(t);setBr(b0*k)})};
+$('tx').onclick=()=>cancelTimer();
+
+/* ---------- інтерфейс ---------- */
+$('pw').onclick=()=>power(!on);
+$('br').oninput=e=>setBr(e.target.value);
+$('hue').oninput=e=>setColor(hsv(e.target.value/360,1,1));
+$('kel').oninput=e=>{$('kv').textContent=e.target.value+'K';setColor(kelvin(+e.target.value))};
+$('col').oninput=e=>setColor(unhex(e.target.value));
+$('sp').oninput=e=>{spd=+e.target.value;$('spv').textContent=spd;send([0x7E,4,2,spd,0xFF,0xFF,0xFF,0,0xEF],'s')};
+$('sm').oninput=e=>$('smv').textContent=e.target.value;$('rm').oninput=e=>$('rmv').textContent=e.target.value;
+['#ff2d2d','#ff8a00','#ffe100','#2ee05a','#00e5ff','#2d5bff','#9b3dff','#ff3dbb','#ffffff'].forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.onclick=()=>setColor(unhex(c));$('sws').appendChild(b)});
+[['📖','Читання',()=>kelvin(3000)],['🎬','Кіно',()=>[255,110,30]],['🌙','Нічник',()=>[90,0,0]],['💻','Фокус',()=>kelvin(6000)],['☀️','День',()=>kelvin(5000)],['🍷','Романтика',()=>[255,20,90]]]
+ .forEach(([e,n,f])=>{const b=document.createElement('button');b.textContent=e+' '+n;b.onclick=()=>{setColor(f());if(n==='Нічник')setBr(25)};$('scenes').appendChild(b)});
+$('sg1').onclick=()=>seg(1);$('sg2').onclick=()=>seg(2);
+function seg(n){$('fh').style.display=n==1?'grid':'none';$('fs').style.display=n==2?'grid':'none';$('sg1').classList.toggle('act',n==1);$('sg2').classList.toggle('act',n==2)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('act'));b.classList.add('act');$(b.dataset.t).classList.add('act')});
+
+let presets=[];try{presets=JSON.parse(localStorage.getItem('presets')||'[]')}catch(e){}
+function renderP(){$('pl').innerHTML='';presets.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML=`<span style="color:${hex(p.c)}">●</span> ${p.n} `;b.onclick=()=>setColor(p.c);
+  const x=document.createElement('span');x.textContent='✕';x.style.cssText='margin-left:8px;color:#ff6b6b';x.onclick=e=>{e.stopPropagation();presets.splice(i,1);localStorage.setItem('presets',JSON.stringify(presets));renderP()};b.appendChild(x);$('pl').appendChild(b)})}
+$('ps').onclick=()=>{presets.push({n:$('pn').value||'Пресет',c:cur.map(Math.round)});$('pn').value='';try{localStorage.setItem('presets',JSON.stringify(presets))}catch(e){}renderP()};renderP();
+
+/* ---------- підключення ---------- */
+function ui(v){$('gate').style.display=v?'none':'block';$('app').style.display=v?'block':'none';$('nav').style.display=v?'flex':'none';$('dot').classList.toggle('on',v);
+  $('st').textContent=v?(dev.name||'LED'):'Не підключено';if(!v&&dev)$('br2').style.display='block'}
+async function link(){
+  const s=await dev.gatt.connect();log('GATT підключено');let pick=null;
+  for(let i=0;i<SV.length&&!pick;i++){let sv;try{sv=await s.getPrimaryService(SV[i])}catch(e){continue}
+    let cs=[];try{cs=await sv.getCharacteristics()}catch(e){continue}
+    for(const c of cs){const p=c.properties;if(p.write||p.writeWithoutResponse){if(c.uuid.startsWith('0000fff3')){pick=c;break}if(!pick)pick=c}}}
+  if(!pick)throw 'не знайдено канал керування';
+  ch=pick;ui(true);
+  try{const l=JSON.parse(localStorage.getItem('last')||'null');if(l){cur=l.c;setBr(l.b);hwColor(cur);glow(cur)}}catch(e){}
+}
+$('bc').onclick=async()=>{try{$('st').textContent='Пошук…';
+  dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SV});
+  dev.addEventListener('gattserverdisconnected',()=>{ch=null;stopSoft(true);ui(false)});await link()}
+  catch(e){$('st').textContent='Помилка';log('ERR '+err(e))}};
+$('br2').onclick=async()=>{try{await link()}catch(e){log('ERR '+err(e))}};
+$('dc').onclick=()=>{cancelTimer();stopSoft(true);if(dev&&dev.gatt.connected)dev.gatt.disconnect()};
+</script>
+</body>
+</html>
